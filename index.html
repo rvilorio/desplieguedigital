@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Semana UNIVERSITAS XXI en ISFODOSU</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals -->
+    <!-- Application Structure Plan: Se ha diseñado una aplicación tipo dashboard interactivo. La navegación principal es una línea de tiempo horizontal con los días de la semana, permitiendo al usuario filtrar las actividades por fecha. Esta estructura es superior a un documento lineal porque facilita el acceso rápido a la información relevante para un día específico, que es el caso de uso más común para un participante durante el evento. Adicionalmente, una sección de "Áreas de Enfoque" con tarjetas interactivas permite una vista temática del contenido. Un gráfico de barras resume visualmente la carga de trabajo por módulo, y una sección de equipos clarifica los roles. Esta arquitectura prioriza la usabilidad y la exploración intuitiva sobre la estructura secuencial del informe original. -->
+    <!-- Visualization & Content Choices: 
+        - Línea de Tiempo (HTML/CSS/JS): Objetivo: Organizar/Navegar. Método: Botones interactivos que filtran el contenido. Justificación: Proporciona un control de navegación central e intuitivo.
+        - Tarjetas de Actividad (HTML/CSS/JS): Objetivo: Informar. Método: Bloques de contenido dinámicos que se muestran/ocultan. Justificación: Presentan la información de cada evento de forma clara, estructurada y adaptable a móviles.
+        - Gráfico de Barras Horizontales (Chart.js/Canvas): Objetivo: Comparar/Resumir. Método: Gráfico que muestra el número de sesiones por módulo. Justificación: Ofrece un resumen visual rápido de las áreas con mayor actividad durante la semana.
+        - Diagrama de Equipos (HTML/CSS): Objetivo: Informar. Método: Columnas con listas de participantes. Justificación: Centraliza la información de los responsables de forma clara.
+        - CONFIRMACIÓN: NO se utilizaron gráficos SVG. NO se utilizó Mermaid JS. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8F5F2;
+            color: #3D405B;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .nav-button-active {
+            background-color: #81B29A;
+            color: #FFFFFF;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="container mx-auto p-4 sm:p-6 md:p-8">
+
+        <header class="text-center mb-8 md:mb-12">
+            <h1 class="text-3xl md:text-5xl font-bold text-[#3D405B]">Semana UNIVERSITAS XXI en ISFODOSU</h1>
+            <p class="text-lg md:text-xl mt-2 text-[#E07A5F]">Agenda Interactiva del Despliegue Digital | 15 al 20 de Septiembre, 2025</p>
+        </header>
+
+        <main>
+            <section id="timeline-nav" class="mb-8">
+                <h2 class="text-2xl font-bold text-center mb-4">Cronograma de la Semana</h2>
+                <p class="text-center text-gray-600 max-w-3xl mx-auto mb-6">
+                    Navegue a través de las actividades programadas para la semana de puesta a punto. Seleccione un día para ver los eventos correspondientes o elija un área de enfoque más abajo para explorar todas las acciones relacionadas con un módulo específico.
+                </p>
+                <div class="flex flex-wrap justify-center gap-2 md:gap-4">
+                    <button data-day="all" class="nav-button text-sm md:text-base font-medium py-2 px-4 rounded-full shadow-md transition-all duration-300 bg-white hover:bg-gray-100 nav-button-active">Toda la Semana</button>
+                    <button data-day="lunes" class="nav-button text-sm md:text-base font-medium py-2 px-4 rounded-full shadow-md transition-all duration-300 bg-white hover:bg-gray-100">Lunes 15</button>
+                    <button data-day="martes" class="nav-button text-sm md:text-base font-medium py-2 px-4 rounded-full shadow-md transition-all duration-300 bg-white hover:bg-gray-100">Martes 16</button>
+                    <button data-day="miercoles" class="nav-button text-sm md:text-base font-medium py-2 px-4 rounded-full shadow-md transition-all duration-300 bg-white hover:bg-gray-100">Miércoles 17</button>
+                    <button data-day="jueves" class="nav-button text-sm md:text-base font-medium py-2 px-4 rounded-full shadow-md transition-all duration-300 bg-white hover:bg-gray-100">Jueves 18</button>
+                    <button data-day="viernes" class="nav-button text-sm md:text-base font-medium py-2 px-4 rounded-full shadow-md transition-all duration-300 bg-white hover:bg-gray-100">Viernes 19</button>
+                </div>
+            </section>
+
+            <div id="events-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            </div>
+
+            <section id="focus-areas" class="mt-12 md:mt-16">
+                <h2 class="text-2xl font-bold text-center mb-4">Áreas de Enfoque</h2>
+                 <p class="text-center text-gray-600 max-w-3xl mx-auto mb-8">
+                    El despliegue digital se centra en seis componentes clave. Cada tarjeta representa un módulo fundamental del proyecto. Haga clic en cualquiera de ellas para ver todas las actividades, talleres y revisiones asociadas a esa área a lo largo de la semana.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="area-card bg-white p-6 rounded-lg shadow-lg cursor-pointer transition-transform duration-300 hover:scale-105" data-module="Infraestructura AWS">
+                        <h3 class="font-bold text-xl text-[#3D405B]">Infraestructura AWS</h3>
+                        <p class="text-gray-600 mt-2">Revisión de la nueva arquitectura SaaS en Amazon Web Services.</p>
+                    </div>
+                    <div class="area-card bg-white p-6 rounded-lg shadow-lg cursor-pointer transition-transform duration-300 hover:scale-105" data-module="Portal de Servicios">
+                        <h3 class="font-bold text-xl text-[#3D405B]">Portal de Servicios</h3>
+                        <p class="text-gray-600 mt-2">Puesta a punto del nuevo portal para la comunidad universitaria.</p>
+                    </div>
+                    <div class="area-card bg-white p-6 rounded-lg shadow-lg cursor-pointer transition-transform duration-300 hover:scale-105" data-module="APP">
+                        <h3 class="font-bold text-xl text-[#3D405B]">APP Institucional</h3>
+                        <p class="text-gray-600 mt-2">Activación y capacitación de la aplicación móvil para todos los usuarios.</p>
+                    </div>
+                    <div class="area-card bg-white p-6 rounded-lg shadow-lg cursor-pointer transition-transform duration-300 hover:scale-105" data-module="Registro de Asistencia">
+                        <h3 class="font-bold text-xl text-[#3D405B]">Registro de Asistencia</h3>
+                        <p class="text-gray-600 mt-2">Simulaciones y reinducción para docentes y directores.</p>
+                    </div>
+                    <div class="area-card bg-white p-6 rounded-lg shadow-lg cursor-pointer transition-transform duration-300 hover:scale-105" data-module="Portal de Egresados">
+                        <h3 class="font-bold text-xl text-[#3D405B]">Portal de Egresados</h3>
+                        <p class="text-gray-600 mt-2">Formación y pruebas del portal Alumni para la comunidad de egresados.</p>
+                    </div>
+                    <div class="area-card bg-white p-6 rounded-lg shadow-lg cursor-pointer transition-transform duration-300 hover:scale-105" data-module="Información Global">
+                        <h3 class="font-bold text-xl text-[#3D405B]">Información Global</h3>
+                        <p class="text-gray-600 mt-2">Capacitación sobre el nuevo módulo de BI y Oracle Analytics.</p>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="chart-section" class="mt-12 md:mt-16 bg-white p-6 rounded-lg shadow-lg">
+                <h2 class="text-2xl font-bold text-center mb-4">Distribución de Actividades por Módulo</h2>
+                <p class="text-center text-gray-600 max-w-3xl mx-auto mb-6">
+                    Este gráfico resume la cantidad de sesiones de capacitación y revisión dedicadas a cada uno de los módulos principales durante la semana. Permite visualizar rápidamente las áreas que concentran un mayor número de actividades planificadas.
+                </p>
+                <div class="chart-container">
+                    <canvas id="activitiesChart"></canvas>
+                </div>
+            </section>
+
+            <section id="teams" class="mt-12 md:mt-16">
+                <h2 class="text-2xl font-bold text-center mb-8">Equipos y Responsables</h2>
+                 <p class="text-center text-gray-600 max-w-3xl mx-auto mb-8">
+                    El éxito de esta semana depende de una estrecha colaboración. Aquí se presentan los equipos de ISFODOSU y UNIVERSITAS XXI que liderarán y apoyarán las diferentes actividades, asegurando la transferencia de conocimiento y la correcta implementación de cada módulo.
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="bg-white p-6 rounded-lg shadow-lg">
+                        <h3 class="font-bold text-xl text-center text-[#3D405B] mb-4">Equipo ISFODOSU</h3>
+                        <ul class="space-y-3 text-gray-700">
+                            <li><span class="font-semibold text-[#81B29A]">Coordinación General:</span> Ramón Emilio Vilorio</li>
+                            <li><span class="font-semibold text-[#81B29A]">Infraestructura AWS:</span> Responsables por determinar</li>
+                            <li><span class="font-semibold text-[#81B29A]">APP:</span> Responsables por determinar</li>
+                            <li><span class="font-semibold text-[#81B29A]">Portal de Servicios:</span> Responsables por determinar</li>
+                            <li><span class="font-semibold text-[#81B29A]">Registro de Asistencia:</span> Responsables por determinar</li>
+                            <li><span class="font-semibold text-[#81B29A]">Portal de Egresados:</span> Responsables por determinar</li>
+                            <li><span class="font-semibold text-[#81B29A]">Información Global:</span> Responsables por determinar</li>
+                        </ul>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-lg">
+                        <h3 class="font-bold text-xl text-center text-[#3D405B] mb-4">Equipo UNIVERSITAS XXI</h3>
+                        <p class="text-center font-semibold text-lg text-[#E07A5F] mb-4">Coordinadora General Presencial: Katherine Labrador</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <h4 class="font-semibold text-[#81B29A]">Apoyo Presencial (Parcial):</h4>
+                                <ul class="list-disc list-inside text-gray-700">
+                                    <li>Miguel Ángel Pavón</li>
+                                    <li>Lina Ospina</li>
+                                    <li>Juan Camilo Galeano</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-[#81B29A]">Apoyo Remoto (Líderes):</h4>
+                                <ul class="list-disc list-inside text-gray-700">
+                                    <li>Carlos Quiroga (Tecnología)</li>
+                                    <li>Yeimmy Cangrejo (Implantaciones)</li>
+                                    <li>Carolina Avellaneda (Operaciones)</li>
+                                    <li>Weimar Díaz (Desarrollo)</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+             <section id="launch-event" class="mt-12 md:mt-16 text-center bg-gradient-to-r from-[#81B29A] to-[#6a9a83] text-white p-8 rounded-lg shadow-2xl">
+                <h2 class="text-3xl font-bold mb-4">Acto de Lanzamiento del Despliegue Digital</h2>
+                <p class="text-lg mb-6">
+                    Culminaremos la semana con la presentación oficial de la nueva plataforma digital de ISFODOSU. Un evento para celebrar este hito con toda la comunidad universitaria y aliados estratégicos.
+                </p>
+                <div class="flex flex-wrap justify-center items-center gap-x-8 gap-y-4">
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-xl">🗓️</span>
+                        <p>Viernes, 19 de Septiembre</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                         <span class="font-bold text-xl">⏰</span>
+                        <p>8:30 AM</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                         <span class="font-bold text-xl">⏳</span>
+                        <p>2 horas de duración</p>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <footer class="text-center mt-12 md:mt-16 pt-8 border-t border-gray-300">
+            <p class="text-gray-500">&copy; 2025 ISFODOSU & UNIVERSITAS XXI. Todos los derechos reservados.</p>
+        </footer>
+    </div>
+
+    <script>
+        const eventsData = [
+            {
+                day: 'lunes',
+                module: 'General',
+                title: 'Inicio de la Semana ISFODOSU',
+                time: 'Todo el día',
+                presenters: ['Katherine Labrador y Equipos'],
+                description: 'Recepción de los equipos, ajuste de agendas y comienzo de las actividades de revisión y puesta a punto en todas las áreas.'
+            },
+            {
+                day: 'martes',
+                module: 'Infraestructura AWS',
+                title: 'Sesión Informativa Infraestructura SaaS',
+                time: '8:00 AM - 10:00 AM (Tentativo)',
+                presenters: ['Victor Peña', 'Carlos Quiroga'],
+                description: 'Presentación de los principales aspectos de la nueva infraestructura en AWS, seguridad, disponibilidad y escalabilidad.'
+            },
+            {
+                day: 'martes',
+                module: 'APP',
+                title: 'Activación y Capacitación APP',
+                time: 'A definir',
+                presenters: ['Katherine Labrador'],
+                description: 'Instalación guiada, activación de carnet digital, reinducción a gestores y capacitación a usuarios finales.'
+            },
+            {
+                day: 'miercoles',
+                module: 'Portal de Servicios',
+                title: 'Talleres y Pruebas del Portal',
+                time: 'A definir',
+                presenters: ['Katherine Labrador'],
+                description: 'Pruebas de autenticación y carga. Reinducción a gestores y talleres prácticos con usuarios finales.'
+            },
+            {
+                day: 'miercoles',
+                module: 'Registro de Asistencia',
+                title: 'Reinducción y Simulación',
+                time: 'A definir',
+                presenters: ['Equipo UNIVERSITAS XXI'],
+                description: 'Capacitación a docentes y directores en el uso de la herramienta y simulación de sesiones académicas para validación.'
+            },
+            {
+                day: 'jueves',
+                module: 'Portal de Egresados',
+                title: 'Taller Práctico y Pruebas',
+                time: 'A definir (3 horas total)',
+                presenters: ['Katherine Labrador'],
+                description: 'Reinducción funcional al equipo de Egresados (2h) y pruebas con un grupo piloto de usuarios reales (1h).'
+            },
+            {
+                day: 'jueves',
+                module: 'Información Global',
+                title: 'Taller Práctico BI Publisher',
+                time: 'A definir (3 horas)',
+                presenters: ['Carolina Avellaneda', 'Ximena López', 'Duván Cruz'],
+                description: 'Contextualización y taller guiado sobre la nueva versión de Bi Publisher en Oracle Analytics Server para informes y consultas ad hoc.'
+            },
+            {
+                day: 'viernes',
+                module: 'Lanzamiento',
+                title: 'Acto de Lanzamiento del Despliegue Digital',
+                time: '8:30 AM - 10:30 AM',
+                presenters: ['Rectora ISFODOSU', 'Director General UNIVERSITAS XXI'],
+                description: 'Presentación oficial del despliegue, con énfasis en los servicios a los universitarios y a la Sociedad: App, Portal, Egresados, Información Global.'
+            }
+        ];
+
+        const eventsContainer = document.getElementById('events-container');
+        const navButtons = document.querySelectorAll('.nav-button');
+        const areaCards = document.querySelectorAll('.area-card');
+
+        const createEventCard = (event) => {
+            const card = document.createElement('div');
+            card.className = 'bg-white p-6 rounded-lg shadow-lg fade-in';
+            card.innerHTML = `
+                <div class="flex justify-between items-start">
+                    <h3 class="font-bold text-xl text-[#3D405B] mb-2">${event.title}</h3>
+                    <span class="text-xs font-semibold text-white bg-[#E07A5F] py-1 px-2 rounded-full">${event.module}</span>
+                </div>
+                <p class="text-sm text-gray-500 mb-3">
+                    <span class="font-semibold">Cuándo:</span> ${event.time}
+                </p>
+                <p class="text-sm text-gray-500 mb-4">
+                    <span class="font-semibold">Presenta(n):</span> ${event.presenters.join(', ')}
+                </p>
+                <p class="text-gray-700">${event.description}</p>
+            `;
+            return card;
+        };
+
+        const renderEvents = (filter) => {
+            eventsContainer.innerHTML = '';
+            let filteredEvents = eventsData;
+
+            if (filter !== 'all' && !filter.startsWith('module:')) {
+                filteredEvents = eventsData.filter(event => event.day === filter);
+            } else if (filter.startsWith('module:')) {
+                const moduleName = filter.split(':')[1];
+                filteredEvents = eventsData.filter(event => event.module === moduleName || moduleName === 'General');
+                 if(moduleName === 'APP') filteredEvents.push(...eventsData.filter(e => e.module === 'APP'));
+            }
+            
+            if (filteredEvents.length === 0) {
+                 eventsContainer.innerHTML = `<div class="col-span-1 md:col-span-2 lg:col-span-3 text-center py-12">
+                    <p class="text-gray-500 text-lg">No hay eventos programados para la selección actual.</p>
+                </div>`;
+            } else {
+                filteredEvents.forEach(event => {
+                    eventsContainer.appendChild(createEventCard(event));
+                });
+            }
+        };
+
+        navButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                navButtons.forEach(btn => btn.classList.remove('nav-button-active'));
+                button.classList.add('nav-button-active');
+                renderEvents(button.dataset.day);
+            });
+        });
+
+        areaCards.forEach(card => {
+            card.addEventListener('click', () => {
+                const moduleName = card.dataset.module;
+                renderEvents('module:' + moduleName);
+                
+                navButtons.forEach(btn => btn.classList.remove('nav-button-active'));
+
+                window.scrollTo({
+                    top: document.getElementById('timeline-nav').offsetTop - 20,
+                    behavior: 'smooth'
+                });
+            });
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderEvents('all');
+
+            const moduleCounts = eventsData.reduce((acc, event) => {
+                if(event.module !== 'General' && event.module !== 'Lanzamiento'){
+                    acc[event.module] = (acc[event.module] || 0) + 1;
+                }
+                return acc;
+            }, {});
+
+            const ctx = document.getElementById('activitiesChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(moduleCounts),
+                    datasets: [{
+                        label: 'Nº de Sesiones',
+                        data: Object.values(moduleCounts),
+                        backgroundColor: [
+                            'rgba(129, 178, 154, 0.6)',
+                            'rgba(224, 122, 95, 0.6)',
+                            'rgba(61, 64, 91, 0.6)',
+                            'rgba(131, 192, 192, 0.6)',
+                            'rgba(242, 168, 10, 0.6)',
+                            'rgba(141, 122, 154, 0.6)'
+                        ],
+                        borderColor: [
+                            'rgba(129, 178, 154, 1)',
+                            'rgba(224, 122, 95, 1)',
+                            'rgba(61, 64, 91, 1)',
+                            'rgba(131, 192, 192, 1)',
+                            'rgba(242, 168, 10, 1)',
+                            'rgba(141, 122, 154, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: '#3D405B',
+                            titleFont: {
+                                size: 14,
+                                weight: 'bold'
+                            },
+                            bodyFont: {
+                                size: 12
+                            },
+                            callbacks: {
+                                label: function(context) {
+                                    return ` ${context.raw} sesiones programadas`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
